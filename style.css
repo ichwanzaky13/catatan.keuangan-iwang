@@ -1,0 +1,173 @@
+/* --- LIGHT MODE (DEFAULT) --- */
+:root {
+  --bg-body: #f3f4f6;
+  --text-main: #111827;
+  --bg-box: #ffffff;
+  --border-color: #000000;
+  --shadow-color: #000000;
+  --bg-input: #f9fafb;
+  --bg-btn: #000000;
+  --text-btn: #ffffff;
+  --bg-table-head: #000000;
+  --text-table-head: #ffffff;
+  --row-alt: #f3f4f6;
+  --chart-grid: #e5e7eb;
+
+  --bg-highlight: #111827;
+  --text-highlight: #f3f4f6;
+  --border-highlight: #111827;
+  --shadow-highlight: #9ca3af;
+}
+
+/* --- DARK MODE --- */
+body.dark-mode {
+  --bg-body: #111827;
+  --text-main: #f3f4f6;
+  --bg-box: #1f2937;
+  --border-color: #f3f4f6;
+  --shadow-color: #9ca3af;
+  --bg-input: #374151;
+  --bg-btn: #f3f4f6;
+  --text-btn: #111827;
+  --bg-table-head: #f3f4f6;
+  --text-table-head: #111827;
+  --row-alt: #374151;
+  --chart-grid: #374151;
+
+  --bg-highlight: #f3f4f6;
+  --text-highlight: #111827;
+  --border-highlight: #f3f4f6;
+  --shadow-highlight: #000000;
+}
+
+/* --- GLOBAL STYLES --- */
+body {
+  font-family: 'Space Mono', monospace;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.retro-box {
+  background-color: var(--bg-box);
+  border: 3px solid var(--border-color);
+  box-shadow: 6px 6px 0px var(--shadow-color);
+  border-radius: 0px;
+}
+
+.retro-box-highlight {
+  background-color: var(--bg-highlight);
+  color: var(--text-highlight);
+  border: 3px solid var(--border-highlight);
+  box-shadow: 6px 6px 0px var(--shadow-highlight);
+  border-radius: 0px;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.retro-btn {
+  background-color: var(--bg-btn);
+  color: var(--text-btn);
+  border: 2px solid var(--border-color);
+  transition: all 0.2s;
+}
+
+.retro-btn:hover:not(:disabled) {
+  background-color: var(--bg-box);
+  color: var(--text-main);
+  box-shadow: 4px 4px 0px var(--shadow-color);
+  transform: translate(-2px, -2px);
+}
+
+.retro-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.retro-btn-danger {
+  background-color: #ef4444;
+  color: #ffffff;
+  border: 2px solid var(--border-color);
+  transition: all 0.2s;
+}
+
+.retro-btn-danger:hover:not(:disabled) {
+  background-color: var(--bg-box);
+  color: #ef4444;
+  box-shadow: 4px 4px 0px var(--shadow-color);
+  transform: translate(-2px, -2px);
+}
+
+.retro-btn-warning {
+  background-color: #f59e0b;
+  color: #ffffff;
+  border: 2px solid var(--border-color);
+  transition: all 0.2s;
+}
+
+.retro-btn-warning:hover:not(:disabled) {
+  background-color: var(--bg-box);
+  color: #f59e0b;
+  box-shadow: 4px 4px 0px var(--shadow-color);
+  transform: translate(-2px, -2px);
+}
+
+.retro-input {
+  border: 2px solid var(--border-color);
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  border-radius: 0px;
+}
+
+.retro-input:focus {
+  outline: none;
+  background-color: var(--bg-box);
+  box-shadow: 3px 3px 0px var(--shadow-color);
+}
+
+.table-head {
+  background-color: var(--bg-table-head);
+  color: var(--text-table-head);
+}
+
+.modal-header {
+  background-color: var(--row-alt);
+  color: var(--text-main);
+  border-color: var(--border-color);
+}
+
+.row-alt {
+  background-color: var(--row-alt);
+}
+
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+}
+
+.sortable-th:hover {
+  opacity: 0.8;
+}
+
+#loadingOverlay {
+  display: none;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+}
+
+#loginOverlay {
+  background-color: var(--bg-body);
+  color: var(--text-main);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-body);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+}
