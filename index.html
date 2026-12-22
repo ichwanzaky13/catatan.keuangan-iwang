@@ -1,26 +1,336 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CAKANG - Catatan Keuangan Iwang</title>
   <link rel="icon" type="image/png" href="aiz.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <iframe 
-    src="https://script.google.com/macros/s/AKfycbwSJAp7WHXi51nd3EbqeYUTBM__rSBvHhQ9JOwon300Kj9i7dbdOjRhR7M_9qEhD8kI/exec"
-    width="100%"
-    height="100%"
-    allowfullscreen="true"
-    style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; border: none;">
-  </iframe>
+<body class="p-4 md:p-8 relative">
 
-  <script>
-    window.onload = function() {
-      document.querySelector('iframe')
-        .requestFullscreen()
-        .catch((err) => {
-          console.error('Error attempting to enable full-screen mode:', err.message);
-        });
-    };
-  </script>
+  <!-- Loading Overlay -->
+  <div id="loadingOverlay" class="fixed inset-0 z-[80] flex-col justify-center items-center">
+    <div class="text-4xl font-bold animate-pulse">MEMUAT DATA...</div>
+    <div class="mt-2 opacity-60">Menghubungkan ke server</div>
+  </div>
+
+  <!-- Login Overlay -->
+  <div id="loginOverlay" class="fixed inset-0 z-[70] hidden justify-center items-center p-4">
+    <div class="retro-box w-full max-w-md p-6 sm:p-8 space-y-6">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <h1 class="text-2xl font-bold uppercase tracking-widest">Catatan Keuangan Iwang</h1>
+          <p class="text-xs opacity-70 mt-1">Masukkan password untuk mengakses dashboard</p>
+        </div>
+        <button type="button" onclick="toggleDarkMode()" class="retro-btn px-2.5 py-1 text-xs font-bold uppercase shrink-0">
+          <span class="theme-text">DARK MODE</span>
+        </button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label for="loginPassword" class="block font-bold mb-1 uppercase text-sm">Password</label>
+          <div class="flex gap-2">
+            <input
+              type="password"
+              id="loginPassword"
+              class="w-full p-2.5 retro-input"
+              placeholder="Masukkan password..."
+              autocomplete="current-password"
+              required
+            >
+            <button
+              type="button"
+              id="btnTogglePassword"
+              onclick="togglePasswordVisibility()"
+              class="retro-btn px-3 font-bold text-xs uppercase shrink-0"
+            >
+              LIHAT
+            </button>
+          </div>
+        </div>
+
+        <p id="loginError" class="hidden text-sm font-bold text-red-500 border-2 border-red-500 p-2"></p>
+
+        <button type="submit" id="btnLogin" class="w-full p-3 font-bold uppercase retro-btn">
+          Masuk
+        </button>
+      </form>
+
+      <p class="text-xs opacity-60 text-center">by: Ahmad Ichwan Zaky, S.Kom.</p>
+    </div>
+  </div>
+
+  <!-- Main App Container (disembunyikan sebelum login berhasil) -->
+  <div id="appContainer" class="max-w-7xl mx-auto space-y-8 hidden">
+
+    <!-- HEADER -->
+    <header class="retro-box p-6 flex flex-col md:flex-row justify-between items-center gap-4">
+      <div>
+        <h1 class="text-3xl font-bold uppercase tracking-widest">Catatan Keuangan</h1>
+        <p class="mt-2 opacity-80">Personal Finance Dashboard</p>
+        <p class="mt-2 opacity-80">by: Ahmad Ichwan Zaky, S.Kom.</p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="toggleDarkMode()" class="retro-btn px-4 py-2 font-bold uppercase flex items-center gap-2">
+          <span class="theme-text">DARK MODE</span>
+        </button>
+        <button onclick="logout()" class="retro-btn-danger px-4 py-2 font-bold uppercase">
+          LOGOUT
+        </button>
+      </div>
+    </header>
+
+    <!-- DASHBOARD WIDGETS -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div class="retro-box-highlight p-6">
+        <h3 class="text-sm font-bold border-b-2 border-current pb-2 mb-2">Total Saldo Keseluruhan</h3>
+        <p class="text-2xl lg:text-xl font-bold break-words" id="dashSaldoAll">Rp 0</p>
+      </div>
+      <div class="retro-box p-6">
+        <h3 class="text-sm font-bold border-b-2 border-current pb-2 mb-2 text-blue-500">Saldo Bulan Ini</h3>
+        <p class="text-2xl lg:text-xl font-bold break-words" id="dashSaldoBulan">Rp 0</p>
+      </div>
+      <div class="retro-box p-6">
+        <h3 class="text-sm font-bold border-b-2 border-current pb-2 mb-2 text-green-500">Pemasukan Bulan Ini</h3>
+        <p class="text-2xl lg:text-xl font-bold break-words" id="dashMasuk">Rp 0</p>
+      </div>
+      <div class="retro-box p-6">
+        <h3 class="text-sm font-bold border-b-2 border-current pb-2 mb-2 text-red-500">Pengeluaran Bulan Ini</h3>
+        <p class="text-2xl lg:text-xl font-bold break-words" id="dashKeluar">Rp 0</p>
+      </div>
+    </div>
+
+    <!-- GRAFIK PROGRES -->
+    <div class="retro-box p-6">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+        <h2 class="text-xl font-bold uppercase">Grafik Progres Keuangan</h2>
+        <select id="chartFilter" class="p-2 retro-input" onchange="renderChart()">
+          <option value="3">3 Bulan Terakhir</option>
+          <option value="6" selected>6 Bulan Terakhir</option>
+          <option value="12">1 Tahun Terakhir</option>
+          <option value="all">All-Time</option>
+        </select>
+      </div>
+      <div class="w-full h-72">
+        <canvas id="financeChart"></canvas>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+      <!-- KIRI: FORM INPUT -->
+      <div class="lg:col-span-1 retro-box p-6 h-fit lg:sticky lg:top-4">
+        <h2 class="text-xl font-bold mb-4 uppercase" id="formTitle">Input Transaksi</h2>
+        <form id="financeForm" onsubmit="handleFormSubmit(event)">
+          <input type="hidden" id="transaksiId" name="transaksiId">
+
+          <div class="mb-4">
+            <label class="block font-bold mb-1">Tanggal</label>
+            <input type="date" id="tanggal" name="tanggal" class="w-full p-2 retro-input" required>
+          </div>
+          <div class="mb-4">
+            <label class="block font-bold mb-1">Jenis</label>
+            <select id="jenis" name="jenis" class="w-full p-2 retro-input" onchange="updateKategori()" required>
+              <option value="" disabled selected>Pilih Jenis</option>
+              <option value="Pemasukan">Pemasukan</option>
+              <option value="Pengeluaran">Pengeluaran</option>
+            </select>
+          </div>
+          <div class="mb-4">
+            <label class="block font-bold mb-1">Deskripsi Kategori</label>
+            <select id="kategori" name="kategori" class="w-full p-2 retro-input" onchange="checkLainLain()" required>
+              <option value="" disabled selected>Pilih Jenis Dulu</option>
+            </select>
+          </div>
+          <div class="mb-4 hidden" id="divKategoriManual">
+            <label class="block font-bold mb-1">Tulis Kategori Manual</label>
+            <input type="text" id="kategoriManual" name="kategoriManual" class="w-full p-2 retro-input" placeholder="Misal: Hadiah">
+          </div>
+          <div class="mb-4">
+            <label class="block font-bold mb-1">Keterangan (Opsional)</label>
+            <input type="text" id="keterangan" name="keterangan" class="w-full p-2 retro-input">
+          </div>
+          <div class="mb-6">
+            <label class="block font-bold mb-1">Nominal (Rp)</label>
+            <input type="text" id="nominal" name="nominal" class="w-full p-2 retro-input font-bold" oninput="formatRupiahInput(this)" required>
+          </div>
+
+          <div class="space-y-2">
+            <button type="submit" id="btnSubmit" class="w-full p-3 font-bold uppercase retro-btn">Simpan Data</button>
+            <button type="button" id="btnBatalEdit" onclick="cancelEditMode()" class="w-full p-2 font-bold uppercase retro-btn-danger hidden">Batal Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- KANAN: REKAPAN & HISTORI -->
+      <div class="lg:col-span-2 space-y-8">
+
+        <!-- REKAPAN PER KATEGORI -->
+        <div class="retro-box p-6">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-4">
+            <div>
+              <h2 class="text-xl font-bold uppercase">Rekapan Kategori</h2>
+              <p class="text-xs opacity-60">Akumulasi seluruh waktu (All-Time)</p>
+            </div>
+            <select id="filterKategoriJenis" class="p-2 retro-input" onchange="renderUI()">
+              <option value="Semua">Semua Jenis</option>
+              <option value="Pemasukan">Hanya Pemasukan</option>
+              <option value="Pengeluaran">Hanya Pengeluaran</option>
+            </select>
+          </div>
+          <div class="overflow-x-auto max-h-60 overflow-y-auto border-2" style="border-color: var(--border-color);">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="table-head sticky top-0">
+                <tr>
+                  <th class="p-2 border-b-2" style="border-color: var(--border-color);">Kategori</th>
+                  <th class="p-2 border-b-2" style="border-color: var(--border-color);">Jenis</th>
+                  <th class="p-2 border-b-2 text-right" style="border-color: var(--border-color);">Total Nominal</th>
+                  <th class="p-2 border-b-2 text-center" style="border-color: var(--border-color);">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="kategoriTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- FILTER BAR HISTORI -->
+        <div class="retro-box p-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <h2 class="font-bold uppercase text-sm md:text-base">Filter Bulan Histori Transaksi:</h2>
+          <div class="flex gap-2 w-full sm:w-auto">
+            <select id="filterBulan" class="p-2 retro-input flex-1" onchange="renderUI()"></select>
+            <select id="filterTahun" class="p-2 retro-input flex-1" onchange="renderUI()"></select>
+          </div>
+        </div>
+
+        <!-- TABEL HISTORI -->
+        <div class="retro-box p-6">
+          <h2 class="text-xl font-bold mb-4 uppercase">Histori Transaksi</h2>
+          <div class="overflow-x-auto h-80 overflow-y-auto border-2" style="border-color: var(--border-color);">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead class="table-head sticky top-0">
+                <tr>
+                  <th class="p-2 border-b-2" style="border-color: var(--border-color);">Tanggal</th>
+                  <th class="p-2 border-b-2" style="border-color: var(--border-color);">Jenis</th>
+                  <th class="p-2 border-b-2" style="border-color: var(--border-color);">Kategori</th>
+                  <th class="p-2 border-b-2" style="border-color: var(--border-color);">Keterangan</th>
+                  <th class="p-2 border-b-2 text-right" style="border-color: var(--border-color);">Nominal</th>
+                  <th class="p-2 border-b-2 text-center" style="border-color: var(--border-color);">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="historiTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SEGMEN STATISTIK ALL-TIME -->
+    <div class="border-t-4 pt-8" style="border-color: var(--border-color);">
+      <h2 class="text-2xl font-bold mb-6 uppercase text-center md:text-left">Statistik dan Peringkat Seluruh Waktu</h2>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="retro-box p-6 border-l-8" style="border-left-color: #10b981;">
+          <h3 class="text-sm font-bold border-b-2 border-current pb-2 mb-2 text-green-500 uppercase">Total Seluruh Pemasukan</h3>
+          <p class="text-3xl font-bold break-words" id="totalPemasukanAllTime">Rp 0</p>
+          <p class="text-lg opacity-50 mt-1 font-bold uppercase break-words" id="avgPemasukanAllTime">AVG = Rp 0 / Bln</p>
+        </div>
+        <div class="retro-box p-6 border-l-8" style="border-left-color: #ef4444;">
+          <h3 class="text-sm font-bold border-b-2 border-current pb-2 mb-2 text-red-500 uppercase">Total Seluruh Pengeluaran</h3>
+          <p class="text-3xl font-bold break-words" id="totalPengeluaranAllTime">Rp 0</p>
+          <p class="text-lg opacity-50 mt-1 font-bold uppercase break-words" id="avgPengeluaranAllTime">AVG = Rp 0 / Bln</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <div class="retro-box p-4">
+          <h3 class="font-bold border-b-2 border-current pb-2 mb-2 text-green-500 uppercase">Top 3 Pemasukan</h3>
+          <ul id="top3Masuk" class="space-y-2 text-sm font-bold"></ul>
+        </div>
+        <div class="retro-box p-4">
+          <h3 class="font-bold border-b-2 border-current pb-2 mb-2 text-red-500 uppercase">Top 3 Pengeluaran</h3>
+          <ul id="top3Keluar" class="space-y-2 text-sm font-bold"></ul>
+        </div>
+        <div class="retro-box p-4">
+          <h3 class="font-bold border-b-2 border-current pb-2 mb-2 text-blue-500 uppercase">Top 3 Saldo Bersih</h3>
+          <ul id="top3Saldo" class="space-y-2 text-sm font-bold"></ul>
+        </div>
+      </div>
+
+      <div class="text-center">
+        <button onclick="openRankingModal()" class="retro-btn px-6 py-3 font-bold uppercase w-full md:w-auto">
+          Tampilkan Seluruh Peringkat Bulan
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL CUSTOM DETAIL TRANSAKSI PER KATEGORI -->
+  <div id="kategoriModal" class="fixed inset-0 z-[60] hidden justify-center items-center bg-black/70 backdrop-blur-sm p-4" onclick="if(event.target === this) closeKategoriModal()">
+    <div class="retro-box w-full max-w-4xl max-h-[85vh] flex flex-col">
+      <div class="p-4 border-b-4 flex justify-between items-start sm:items-center gap-4 modal-header">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-bold uppercase break-words" id="katModalTitle">Nama Kategori</h2>
+          <p class="text-xs sm:text-sm font-bold mt-1" id="katModalSubtitle"></p>
+        </div>
+        <button onclick="closeKategoriModal()" class="retro-btn px-3 py-1.5 sm:px-4 sm:py-2 font-bold text-sm shrink-0">TUTUP [X]</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 md:p-6">
+        <p class="text-xs opacity-60 mb-3">* Klik judul kolom untuk mengurutkan data (Ascending / Descending)</p>
+        <div class="overflow-x-auto border-2" style="border-color: var(--border-color);">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="table-head sticky top-0">
+              <tr>
+                <th class="p-2.5 border-b-2 sortable-th whitespace-nowrap" style="border-color: var(--border-color);" onclick="sortKategoriModal('tanggal')">
+                  Tanggal <span id="sortIcon-tanggal" class="ml-1">▼</span>
+                </th>
+                <th class="p-2.5 border-b-2 sortable-th" style="border-color: var(--border-color);" onclick="sortKategoriModal('keterangan')">
+                  Keterangan <span id="sortIcon-keterangan" class="ml-1 opacity-50">↕</span>
+                </th>
+                <th class="p-2.5 border-b-2 text-right sortable-th whitespace-nowrap" style="border-color: var(--border-color);" onclick="sortKategoriModal('nominal')">
+                  Nominal <span id="sortIcon-nominal" class="ml-1 opacity-50">↕</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody id="katModalTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CUSTOM PERINGKAT -->
+  <div id="rankingModal" class="fixed inset-0 z-[60] hidden justify-center items-center bg-black/70 backdrop-blur-sm p-4" onclick="if(event.target === this) closeRankingModal()">
+    <div class="retro-box w-full max-w-5xl h-[85vh] flex flex-col">
+      <div class="p-4 border-b-4 flex justify-between items-center modal-header">
+        <h2 class="text-xl font-bold uppercase">Seluruh Peringkat Bulanan</h2>
+        <button onclick="closeRankingModal()" class="retro-btn px-4 py-2 font-bold">TUTUP [X]</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 md:p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div>
+          <h3 class="font-bold mb-2 text-green-500 uppercase">All Pemasukan</h3>
+          <div class="border-2 p-2" style="border-color: var(--border-color);" id="modalMasukList"></div>
+        </div>
+        <div>
+          <h3 class="font-bold mb-2 text-red-500 uppercase">All Pengeluaran</h3>
+          <div class="border-2 p-2" style="border-color: var(--border-color);" id="modalKeluarList"></div>
+        </div>
+        <div>
+          <h3 class="font-bold mb-2 text-blue-500 uppercase">All Saldo Bersih</h3>
+          <div class="border-2 p-2" style="border-color: var(--border-color);" id="modalSaldoList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
 </body>
 </html>
