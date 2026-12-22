@@ -1,5 +1,5 @@
 // --- KONFIGURASI ---
-const API_URL = "PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI";
+const API_URL = "https://script.google.com/macros/s/AKfycbzyxLfmqst1okYpBLjjCaQhSZXtWZ9Q3kFRlPD2cS9wamH1G5EW2ueogflVH1fwVXFM/exec";
 const TOKEN_KEY = "keuangan_retro_token";
 
 let allData = [];
